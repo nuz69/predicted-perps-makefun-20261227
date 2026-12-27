@@ -41,12 +41,11 @@ def ema(values, span):
 
 
 def signal(coin):
-    end = int(time.time() * 1000)
-    candles = call("/info", {"type": "candleSnapshot", "req": {
-        "coin": coin, "interval": "4h",
-        "startTime": end - 40 * 4 * 3600 * 1000, "endTime": end}},
-        base="https://api.hyperliquid.xyz", auth=False)
-    closes = [float(c["c"]) for c in candles]
+    pair = "XBTUSD" if coin == "BTC" else "ETHUSD"
+    doc = call(f"/0/public/OHLC?pair={pair}&interval=240",
+               base="https://api.kraken.com", auth=False)
+    rows = next(v for k, v in doc["result"].items() if k != "last")
+    closes = [float(r[4]) for r in rows[-40:]]
     if len(closes) < 27:
         return 0, closes[-1] if closes else 0.0
     fast, slow = ema(closes, 12), ema(closes, 26)
